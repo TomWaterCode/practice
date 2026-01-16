@@ -62,10 +62,13 @@ def addUser(email,username,password,output_text):
         output_text.insert(END, "Username already in use")
         return None
 
+    import hashlib
+    password_hashed = hashlib.sha256(password.encode()).hexdigest()
+
     c.execute(f'''INSERT INTO Users (username, 
               password,
               email) 
-              VALUES ("{username}","{password}","{email}")''')
+              VALUES ("{username}","{password_hashed}","{email}")''')
     
     db.commit()
     db.close()
@@ -98,15 +101,17 @@ def login(email_or_user,password,output_text):
     #allows us to work with database
     c = db.cursor()
 
+    import hashlib
+    password_hashed = hashlib.sha256(password.encode()).hexdigest()
     if is_email:
         c.execute(f'''SELECT * FROM Users 
                 WHERE email="{email_or_user}"
-                AND password="{password}"''')
+                AND password="{password_hashed}"''')
     
     else:
         c.execute(f'''SELECT * FROM Users 
                 WHERE username="{email_or_user}" 
-                AND password="{password}"''')
+                AND password="{password_hashed}"''')
     result = c.fetchone()
     db.commit()
     db.close()
