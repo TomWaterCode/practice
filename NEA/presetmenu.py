@@ -3,8 +3,9 @@ from tkinter import ttk
 from tkinter import messagebox
 from presetcontrol import loadPreset
 import sqlite3
+import login as LO
 
-def delete_preset(preset):
+def deletePreset(preset):
     preset_id = preset[0]
     db = sqlite3.connect("nea.db")
     #allows us to work with database
@@ -57,7 +58,7 @@ class PresetViewerFrame(Frame):
         sortByOptions = [
             "Name", "Preset ID"
         ]
-        self.chosenSortBy = StringVar(value=sortByOptions[0])
+        self.chosenSortBy = StringVar(value=sortByOptions[1])
         # makes a dropdown list to choose what to sort by
         self.sortCombo = ttk.Combobox(self, values=sortByOptions, textvariable=self.chosenSortBy, width = 8, state="readonly")
         self.sortCombo.grid(row=0,column=4,sticky="e")
@@ -100,22 +101,44 @@ class PresetViewerFrame(Frame):
 
         if self.query:
             if self.searchBy == "Name":
-                results = self.name_search()
+                results = self.nameSearch()
             
             elif self.searchBy == "Preset ID":
-                results = self.ID_search()
-            
+                results = self.IDSearch()        
+        else:
+            results = self.loadAll()
+        
+        self.loadResults(results)
+
+    def nameSearch(self):
+        # clears existing presets
+        self.reset()
+        db = sqlite3.connect("nea.db")
+        #allows us to work with database
+        c = db.cursor()
+        # gets all presets and the users if logged
+        self.query = f"{self.query}%"
+        if LO.profile:
+            user_id = LO.profile[0]
+            # gets all presets
             if self.sortBy == "Name":
-                print("Sort Name")
+                c.execute('''SELECT * FROM Presets WHERE (is_public=1 OR User_ID=?) AND name LIKE ? ORDER BY name ASC''',(user_id,self.query))
             elif self.sortBy == "Preset ID":
-                print("sort ID")
+                c.execute('''SELECT * FROM Presets WHERE (is_public=1 OR User_ID=?) AND name LIKE ? ORDER BY Preset_ID ASC''',(user_id,self.query))
         
+        # otherwise it will just get all public presets
         else:
-            results = self.load_all()
-        
-        self.load_results(results)
+            # gets all presets
+            if self.sortBy == "Name":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 AND name LIKE ? ORDER BY name ASC''',(self.query,))
+            elif self.sortBy == "Preset ID":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 AND name LIKE ? ORDER BY Preset_ID ASC''',(self.query,))
+        results = c.fetchall()
+        db.commit()
+        db.close()
+        return results
 
-    def name_search(self):
+    def IDSearch(self):
         # clears existing presets
         self.reset()
         db = sqlite3.connect("nea.db")
@@ -123,66 +146,57 @@ class PresetViewerFrame(Frame):
         c = db.cursor()
         # gets all presets and the users if logged
         self.query = f"{self.query}%"
-        if profile:
-            user_id = profile[0]
+        if LO.profile:
+            user_id = LO.profile[0]
             # gets all presets
-            c.execute('''SELECT * FROM Presets WHERE (is_public=1 OR User_ID=?) AND name LIKE ? ''',(user_id,self.query))
-        
-        # otherwise it will just get all public presets
-        else:
-            # gets all presets
-            c.execute('''SELECT * FROM Presets WHERE is_public=1 AND name LIKE ?''',(self.query,))
-        results = c.fetchall()
-        db.commit()
-        db.close()
-        return results
+            if self.sortBy == "Name":
+                c.execute('''SELECT * FROM Presets WHERE (is_public=1 OR User_ID=?) AND Preset_ID LIKE ? ORDER BY name ASC ''',(user_id,self.query))
+            elif self.sortBy == "Preset ID":
+                c.execute('''SELECT * FROM Presets WHERE (is_public=1 OR User_ID=?) AND Preset_ID LIKE ? ORDER BY Preset_ID ASC ''',(user_id,self.query))
 
-    def ID_search(self):
-        # clears existing presets
-        self.reset()
-        db = sqlite3.connect("nea.db")
-        #allows us to work with database
-        c = db.cursor()
-        # gets all presets and the users if logged
-        self.query = f"{self.query}%"
-        if profile:
-            user_id = profile[0]
-            # gets all presets
-            c.execute('''SELECT * FROM Presets WHERE (is_public=1 OR User_ID=?) AND Preset_ID LIKE ? ''',(user_id,self.query))
-        
         # otherwise it will just get all public presets
         else:
             # gets all presets
-            c.execute('''SELECT * FROM Presets WHERE is_public=1 AND Preset_ID LIKE ?''',(user_id,self.query))
+            if self.sortBy == "Name":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 AND Preset_ID LIKE ? ORDER BY name ASC''',(self.query,))
+            elif self.sortBy == "Preset ID":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 AND Preset_ID LIKE ? ORDER BY Preset_ID ASC''',(self.query,))
         results = c.fetchall()
         db.commit()
         db.close()
 
         return results
     
-    def load_all(self):
+    def loadAll(self):
+        print(self.sortBy)
         # clears existing presets
         self.reset()
         db = sqlite3.connect("nea.db")
         #allows us to work with database
         c = db.cursor()
         # gets all presets and the users if logged
-        if profile:
-            user_id = profile[0]
+        if LO.profile:
+            user_id = LO.profile[0]
             # gets all presets
-            c.execute('''SELECT * FROM Presets WHERE is_public=1 OR User_ID=?''',(user_id,))
+            if self.sortBy == "Name":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 OR User_ID=? ORDER BY name ASC''',(user_id,))
+            elif self.sortBy == "Preset ID":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 OR User_ID=? ORDER BY Preset_ID ASC''',(user_id,))
         
         # otherwise it will just get all public presets
         else:
             # gets all presets
-            c.execute('''SELECT * FROM Presets WHERE is_public=1''')
+            if self.sortBy == "Name":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 ORDER BY name ASC''')
+            elif self.sortBy == "Preset ID":
+                c.execute('''SELECT * FROM Presets WHERE is_public=1 ORDER BY Preset_ID ASC''')
         results = c.fetchall()
         db.commit()
         db.close()
 
         return results
     
-    def load_results(self,results):
+    def loadResults(self,results):
         coli = 0
         rowi = 0
         # goes through the presets and makes frames for each one
@@ -243,8 +257,8 @@ class PresetFrame(Frame):
         loadPreset(self.preset,self.manager_frame,self.preset_menu,self.top_controls)
     
     def delete(self):
-        if profile:
-            if profile[0] == self.preset[1]:
+        if LO.profile:
+            if LO.profile[0] == self.preset[1]:
                 parent = self.winfo_toplevel()
                 confirmWindow = Toplevel(parent)
                 confirmWindow.title("Confirm Delete")
@@ -257,7 +271,7 @@ class PresetFrame(Frame):
                     confirmWindow.destroy()
                 
                 def yesButton():
-                    delete_preset(self.preset)
+                    deletePreset(self.preset)
                     popup_destroy()
                 
                 Button(confirmWindow,text="Yes",command=yesButton).grid(row=1,column=1)
@@ -269,9 +283,7 @@ class PresetFrame(Frame):
             else:
                 messagebox.showerror("Error","This isnt your preset to delete")
 
-def setupPresets(user):
-    global profile
-    profile = user
+
 
 if __name__ == "__main__":
     profile = (1, 'admin', 'Admin1', 'admin@autism.com')

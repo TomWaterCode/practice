@@ -3,6 +3,7 @@ from tkinter import messagebox
 import json
 import sqlite3
 import langtons as LA
+import login as LO
 
 #configures the ants settings into a json string
 def configJson():
@@ -55,21 +56,6 @@ def getPresetID(profile,config):
     db.commit()
     db.close()
     return preset[0]
-
-# saves the preset using sql
-def savePreset(profile,config,preset_name,is_public):
-    #gets user id
-    user_id = profile[0]
-    #connects to DBMS
-    db = sqlite3.connect("nea.db")
-    #allows us to work with database
-    c = db.cursor()
-    # adds the preset
-    c.execute('''INSERT INTO Presets (User_ID, name, config, is_public)
-              VALUES (?,?,?,?)''',(user_id,preset_name,config,is_public))
-
-    db.commit()
-    db.close()
 
 # edits the preset name in sql
 def editPresetName(preset,preset_name):
@@ -213,7 +199,7 @@ class PresetControllerFrame(Frame):
             return False
         
         # checks if there is a profile and doesnt allow the user to save if there is one
-        if not profile:
+        if not LO.profile:
             messagebox.showerror("Error","Please sign in to save")
             return
         # gets the preset name
@@ -222,7 +208,7 @@ class PresetControllerFrame(Frame):
         if len(preset_name)==0:
             db = sqlite3.connect("nea.db")
             c = db.cursor()
-            c.execute('''SELECT * FROM Presets WHERE User_ID = ? AND name LIKE "Untitled%"''',(profile[0],))
+            c.execute('''SELECT * FROM Presets WHERE User_ID = ? AND name LIKE "Untitled%"''',(LO.profile[0],))
             presets = c.fetchall()
             db.commit()
             db.close()
@@ -243,18 +229,31 @@ class PresetControllerFrame(Frame):
         # gets the public checkbox
         is_public = bool(self.public_var.get())
         # saves it to the database
-        savePreset(profile,config,preset_name,is_public)
+        self.savePreset(profile,config,preset_name,is_public)
         new_id = getPresetID(profile,config)
         self.preset_ID_label["text"] = new_id
 
+        # saves the preset using sql
+    def savePreset(self,profile,config,preset_name,is_public):
+        #gets user id
+        user_id = profile[0]
+        #connects to DBMS
+        db = sqlite3.connect("nea.db")
+        #allows us to work with database
+        c = db.cursor()
+        # adds the preset
+        c.execute('''INSERT INTO Presets (User_ID, name, config, is_public)
+                VALUES (?,?,?,?)''',(user_id,preset_name,config,is_public))
 
+        db.commit()
+        db.close()
     
     def update(self):
-        if profile:
+        if LO.profile:
             # gets the old preset before updating
             preset_id = int(self.preset_ID_label["text"])
             old_preset = getPresetFull(preset_id)
-            if profile[0] != old_preset[1]:
+            if LO.profile[0] != old_preset[1]:
                 messagebox.showerror("Error","cannot edit this preset as its not yours")
                 return None
             # changes the preset name if different
@@ -272,9 +271,6 @@ class PresetControllerFrame(Frame):
         else:
             messagebox.showerror("Error","Please sign in to update")
 
-def setupControls(user):
-    global profile
-    profile = user
 
 if __name__ == "__main__":
     canvas_size = 600

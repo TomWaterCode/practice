@@ -1,9 +1,7 @@
 import sqlite3
 from tkinter import *
 
-import presetmenu as PM
-import presetcontrol as PC
-
+profile = None
 def initialiseDB():
     """
     Connects to the DB and makes a user table if it doesnt exist
@@ -37,7 +35,7 @@ def addUser(email,username,password,output_text):
         output_text.insert(END, "All fields must be entered")
         return None
     
-    if "@" and "." not in email:
+    if "@" not in email or "." not in email:
         output_text.insert(END, "Invalid Email")
         return None
 
@@ -47,16 +45,16 @@ def addUser(email,username,password,output_text):
     c = db.cursor()
 
     #checks if email is in use
-    c.execute(f'''SELECT * FROM Users 
-              WHERE email="{email}"''')
+    c.execute('''SELECT * FROM Users 
+              WHERE email=?''',(email,))
     results=c.fetchall()
     if results:
         output_text.insert(END, "Email already in use")
         return None
 
     #checks if username is in use
-    c.execute(f'''SELECT * FROM Users
-              WHERE username="{username}"''')
+    c.execute('''SELECT * FROM Users
+              WHERE username=?''',(username,))
     results=c.fetchall()
     if results:
         output_text.insert(END, "Username already in use")
@@ -65,10 +63,10 @@ def addUser(email,username,password,output_text):
     import hashlib
     password_hashed = hashlib.sha256(password.encode()).hexdigest()
 
-    c.execute(f'''INSERT INTO Users (username, 
+    c.execute('''INSERT INTO Users (username, 
               password,
               email) 
-              VALUES ("{username}","{password_hashed}","{email}")''')
+              VALUES (?,?,?)''',(username,password_hashed,email))
     
     db.commit()
     db.close()
@@ -86,13 +84,13 @@ def login(email_or_user,password,output_text):
         return None
     
     # validates if the input is an email or a username
-    if "@" and "." in email_or_user:
+    if "@" in email_or_user and "." in email_or_user:
         is_email = True
     else:
         is_email = False
     
     #ensures email is formatted correctly
-    if "@" and "." not in email_or_user and is_email:
+    if ("@" not in email_or_user or "." not in email_or_user) and is_email:
         output_text.insert(END, "Invalid email")
         return None
     
@@ -104,21 +102,19 @@ def login(email_or_user,password,output_text):
     import hashlib
     password_hashed = hashlib.sha256(password.encode()).hexdigest()
     if is_email:
-        c.execute(f'''SELECT * FROM Users 
-                WHERE email="{email_or_user}"
-                AND password="{password_hashed}"''')
+        c.execute('''SELECT * FROM Users 
+                WHERE email=?
+                AND password=?''',(email_or_user,password_hashed))
     
     else:
-        c.execute(f'''SELECT * FROM Users 
-                WHERE username="{email_or_user}" 
-                AND password="{password_hashed}"''')
+        c.execute('''SELECT * FROM Users 
+                WHERE username=? 
+                AND password=?''',(email_or_user,password_hashed))
     result = c.fetchone()
     db.commit()
     db.close()
     if result:
         output_text.insert(END, "Users Successful")
-        PM.profile = result
-        PC.profile = result
         return result
     else:
         output_text.insert(END, "Invalid email/username or password")
@@ -154,13 +150,14 @@ def loginButton():
 
     def submitClick():
         # Linked to Submit button and logs in
-        global user
+        global profile
         email_user = email_user_entrybox.get()
         password = password_entrybox.get()
         #This clears text widget
         output_text.delete(0.0, END)
-        user = login(email_user,password,output_text)
-        popupDestroy()
+        profile = login(email_user,password,output_text)
+        if profile:
+            popupDestroy()
 
     # Submit button
     Button(login_window, text="Submit", width =10, command= submitClick,pady=5).grid(row=5,column=0,pady=5,padx=10)
@@ -232,7 +229,6 @@ def registerButton():
     # submit button
     Button(register_window, text="Submit", width =10, command= submitClick,pady=5).grid(row=7,column=0,pady=5,padx=10)
 
-  
     def loginClick():
         # opens login window
         register_window.grab_release()
@@ -251,10 +247,10 @@ def registerButton():
 
     register_window.grid_anchor("center")
 
-def setupLogin(parent,profile):
-    global window, user
+def setupLogin(parent):
+    global window
     window = parent
-    user = profile
+
 
 initialiseDB()
 if __name__ =="__main__":

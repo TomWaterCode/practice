@@ -136,41 +136,41 @@ class RuleFrame(Frame):
         Label(self, text=f"When Colour Is:").grid(row=0, column=0,columnspan=5, sticky="w")
 
         # Turn label
-        Label(self, text="Turn:").grid(row=1, column=1, sticky="w")
+        Label(self, text="Move:").grid(row=1, column=4, sticky="w")
         #makes the variable for the combobox
         self.chosen_turn = StringVar(value=self.valToTurn(turn_direction))
         # possible turning options
         turn_options = [
-            "Left","Right","Around","None"
+            "Left","Right","Back","Forward"
         ]
         # makes a dropdown list to choose start direction and sets it to Up by default
         self.turn_combo = ttk.Combobox(self, values=turn_options, textvariable=self.chosen_turn, width = 7, state="readonly")
-        self.turn_combo.grid(row=1,column=2,sticky="w")
+        self.turn_combo.grid(row=1,column=5,sticky="w")
 
         # makes the normal value
         self.new_col_var = IntVar(value=new_colour)
         # change colour label
-        Label(self, text="Change colour to:").grid(row=1, column=3, sticky="w")
+        Label(self, text="Change colour to:").grid(row=1, column=1, sticky="w")
         #function to update the colour preview live
         def previewNewColour():
             index = int(self.new_col_var.get())
             new_colour_label["bg"] = colours[index]
         # spinbox to change which colour it changes too
-        Spinbox(self, from_=0, to=len(colours)-1, textvariable=self.new_col_var,command=previewNewColour, width=4).grid(row=1, column=4)
+        Spinbox(self, from_=0, to=len(colours)-1, textvariable=self.new_col_var,command=previewNewColour, width=4).grid(row=1, column=2)
         # label to preview new colour
         new_colour_label = Label(self,bg=colours[new_colour],width=2,height=1)
-        new_colour_label.grid(row=1,column=5)
+        new_colour_label.grid(row=1,column=3)
 
     # translates the chosen value of the combobox to the corresponding value for rule notation
     def turnToVal(self):
         str_var = self.chosen_turn.get()
         if str_var == "Left":
-            return 1
-        elif str_var == "Right":
             return -1
-        elif str_var == "Around":
+        elif str_var == "Right":
+            return 1
+        elif str_var == "Back":
             return 2
-        elif str_var == "None":
+        elif str_var == "Forward":
             return 0
     
     # function just to set the first direction
@@ -403,15 +403,15 @@ class TopControlFrame(Frame):
         self.delay_var = IntVar(value=delay)
 
         # canvas size label
-        Label(self, text="Size:").grid(row=0, column=0)
+        Label(self, text="Window Size:").grid(row=0, column=0)
         # spinbox for the canvas Size
-        Spinbox(self, from_=0, to=750 ,textvariable=self.canvas_var, width=4).grid(row=0, column=1)
+        Spinbox(self, from_=200, to=750 ,textvariable=self.canvas_var, width=4).grid(row=0, column=1)
         # cell size label
-        Label(self, text="Square Size:").grid(row=0, column=2)
+        Label(self, text="Ant Size:").grid(row=0, column=2)
         # cell size entry box
         Entry(self, textvariable=self.cell_var, width=6).grid(row=0, column=3)
         # delay label
-        Label(self, text="Delay (ms):").grid(row=0, column=4)
+        Label(self, text="Step Delay (ms):").grid(row=0, column=4)
         # delay entry box
         Entry(self, textvariable=self.delay_var, width=6).grid(row=0, column=5)
         # apply settings button linked to appy settings function

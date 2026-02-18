@@ -1,10 +1,12 @@
 # Imports Tkinter for GUI
 from tkinter import *
+from tkinter import messagebox
 # Imports the other files
 import presetcontrol as PC
 import langtons as LA
 import presetmenu as PM
 import login as log
+import audio as AU
 
 # Creates a scrollable window
 class ScrollableWindow(Tk):
@@ -59,7 +61,7 @@ if __name__ == "__main__":
     """
     # makes the window as a scrollable window
     window = ScrollableWindow()
-    window.title("Turmite simulation")
+    window.title("Stim")
     
     # Get the scrollable frame to add content to and configures the grid weights
     scrollable_frame = window.getFrame()
@@ -81,11 +83,9 @@ if __name__ == "__main__":
     """
     Login
     """
-    # default profile is logged out
-    profile=None
 
     # connects the global variables from the login file
-    log.setupLogin(window,profile)
+    log.setupLogin(window)
 
     # makes a menu bar at the top to control the login
     menu_bar = Menu(window)
@@ -96,7 +96,7 @@ if __name__ == "__main__":
     login_menu.add_command(label="Register",command=log.registerButton)
 
     # attaches them to the menu
-    menu_bar.add_cascade(label="Login",menu=login_menu)
+    login_cascade=menu_bar.add_cascade(label="login",menu=login_menu)
 
     # ensures the menu is the bar I made
     window.config(menu=menu_bar)
@@ -118,8 +118,6 @@ if __name__ == "__main__":
     """
     Preset Controls
     """
-    # allows global variables of presetcontrol to work
-    PC.setupControls(profile)
 
     # calls the preset control frame
     preset_controller = PC.PresetControllerFrame(content_frame)
@@ -128,13 +126,29 @@ if __name__ == "__main__":
     """
     Preset Menu
     """
-    # instantiates and grids the preset viewer
-    PM.setupPresets(profile)
 
     # calls the preset viewer frame
     preset_viewer_frame = PM.PresetViewerFrame(content_frame, manager_frame, preset_controller, top_controls)
     preset_viewer_frame.grid(row=3, column=0, columnspan=2)
     
+    """
+    Logout
+    """
+    def logout():
+        if log.profile == None:
+            messagebox.showerror("Error","You are already logged out")
+        else:
+            log.profile = None
+            preset_viewer_frame.updateResults()
+            messagebox.showinfo("","Logged out")
+
+    login_menu.add_command(label="Logout",command=logout)  
+
+    """
+    Audio
+    """
+    audio_controller = AU.AudioPlayerFrame(content_frame)
+    audio_controller.grid(row=0,column=1)
     #starts the simulation
     LA.firstDraw()
     LA.update()
