@@ -168,7 +168,6 @@ class PresetViewerFrame(Frame):
         return results
     
     def loadAll(self):
-        print(self.sortBy)
         # clears existing presets
         self.reset()
         db = sqlite3.connect("nea.db")

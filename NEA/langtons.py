@@ -156,7 +156,7 @@ class RuleFrame(Frame):
             index = int(self.new_col_var.get())
             new_colour_label["bg"] = colours[index]
         # spinbox to change which colour it changes too
-        Spinbox(self, from_=0, to=len(colours)-1, textvariable=self.new_col_var,command=previewNewColour, width=4).grid(row=1, column=2)
+        Spinbox(self, from_=0, to=len(colours)-1, textvariable=self.new_col_var,command=previewNewColour, width=4, state="readonly").grid(row=1, column=2)
         # label to preview new colour
         new_colour_label = Label(self,bg=colours[new_colour],width=2,height=1)
         new_colour_label.grid(row=1,column=3)
@@ -405,15 +405,15 @@ class TopControlFrame(Frame):
         # canvas size label
         Label(self, text="Window Size:").grid(row=0, column=0)
         # spinbox for the canvas Size
-        Spinbox(self, from_=200, to=750 ,textvariable=self.canvas_var, width=4).grid(row=0, column=1)
+        Spinbox(self, from_=200, to=750 ,textvariable=self.canvas_var, width=4,state="readonly").grid(row=0, column=1)
         # cell size label
         Label(self, text="Ant Size:").grid(row=0, column=2)
-        # cell size entry box
-        Entry(self, textvariable=self.cell_var, width=6).grid(row=0, column=3)
+        # cell size spinbox
+        Spinbox(self, from_=1, to=750, textvariable=self.cell_var, width=6,state="readonly").grid(row=0, column=3)
         # delay label
         Label(self, text="Step Delay (ms):").grid(row=0, column=4)
-        # delay entry box
-        Entry(self, textvariable=self.delay_var, width=6).grid(row=0, column=5)
+        # delay spinbox
+        Spinbox(self, from_=1, to=60000, textvariable=self.delay_var, width=6,state="readonly").grid(row=0, column=5)
         # apply settings button linked to appy settings function
         Button(self, text="Apply Settings", command=self.applySettings).grid(row=0, column=6, padx=(8,0))
         # apply settings button linked to appy settings function
